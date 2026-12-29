@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ApiError, apiRequest } from '@/lib/api';
 import { can } from '@/lib/auth';
@@ -143,11 +143,19 @@ export default function DevicesIndex({ appName, version, auth, devices, total, g
                                     placeholder="Search name or IMEI"
                                     className="w-52"
                                 />
-                                <Select value={status} onChange={(e) => setStatus(e.target.value)} className="w-32">
-                                    <option value="">All status</option>
-                                    <option value="online">online</option>
-                                    <option value="offline">offline</option>
-                                    <option value="unknown">unknown</option>
+                                <Select
+                                    value={status || '__all__'}
+                                    onValueChange={(v) => setStatus(v === '__all__' ? '' : v)}
+                                >
+                                    <SelectTrigger className="w-32" aria-label="Filter by status">
+                                        <SelectValue placeholder="All status" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="__all__">All status</SelectItem>
+                                        <SelectItem value="online">online</SelectItem>
+                                        <SelectItem value="offline">offline</SelectItem>
+                                        <SelectItem value="unknown">unknown</SelectItem>
+                                    </SelectContent>
                                 </Select>
                                 <Button type="submit" variant="outline" size="sm">
                                     Filter
@@ -250,30 +258,38 @@ export default function DevicesIndex({ appName, version, auth, devices, total, g
                             <div className="space-y-1.5">
                                 <Label htmlFor="device-category">Category</Label>
                                 <Select
-                                    id="device-category"
                                     value={form.category}
-                                    onChange={(e) => setForm({ ...form, category: e.target.value })}
+                                    onValueChange={(v) => setForm({ ...form, category: v })}
                                 >
-                                    {CATEGORIES.map((c) => (
-                                        <option key={c} value={c}>
-                                            {c}
-                                        </option>
-                                    ))}
+                                    <SelectTrigger id="device-category">
+                                        <SelectValue placeholder="Select category" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {CATEGORIES.map((c) => (
+                                            <SelectItem key={c} value={c}>
+                                                {c}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
                                 </Select>
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="device-group">Group</Label>
                                 <Select
-                                    id="device-group"
-                                    value={form.group_id}
-                                    onChange={(e) => setForm({ ...form, group_id: e.target.value })}
+                                    value={form.group_id || '__none__'}
+                                    onValueChange={(v) => setForm({ ...form, group_id: v === '__none__' ? '' : v })}
                                 >
-                                    <option value="">None</option>
-                                    {groups.map((g) => (
-                                        <option key={g.id} value={g.id}>
-                                            {g.name}
-                                        </option>
-                                    ))}
+                                    <SelectTrigger id="device-group">
+                                        <SelectValue placeholder="None" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="__none__">None</SelectItem>
+                                        {groups.map((g) => (
+                                            <SelectItem key={g.id} value={g.id}>
+                                                {g.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
                                 </Select>
                             </div>
                         </div>

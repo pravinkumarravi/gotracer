@@ -2,6 +2,7 @@ package bootstrap
 
 import (
 	"fmt"
+	"mime"
 	"net/url"
 	"strings"
 
@@ -31,6 +32,13 @@ import (
 )
 
 const defaultMapStyleURL = "https://demotiles.maplibre.org/style.json"
+
+func init() {
+	// Windows registries often omit .mjs or map it to text/plain, which causes
+	// browsers to reject ES module Web Workers (e.g. maplibre-gl-worker.mjs)
+	// when X-Content-Type-Options: nosniff is enabled.
+	_ = mime.AddExtensionType(".mjs", "text/javascript; charset=utf-8")
+}
 
 func Options() laravel.Options {
 	var appCfg *appconfig.Config
@@ -181,9 +189,19 @@ func (s securityHeaders) Handle(r *web.Request, next web.Next) *web.Response {
 
 func buildCSP(mapStyleURL string) string {
 	connectSrc := []string{"'self'", "ws:", "wss:"}
-	if u, err := url.Parse(mapStyleURL); err == nil && u.Scheme != "" && u.Host != "" {
-		connectSrc = append(connectSrc, u.Scheme+"://"+u.Host)
+	seen := map[string]bool{}
+	addOrigin := func(raw string) {
+		if u, err := url.Parse(raw); err == nil && u.Scheme != "" && u.Host != "" {
+			origin := u.Scheme + "://" + u.Host
+			if !seen[origin] {
+				seen[origin] = true
+				connectSrc = append(connectSrc, origin)
+			}
+		}
 	}
+	addOrigin(mapStyleURL)
+	addOrigin("https://tiles.openfreemap.org")
+	addOrigin("https://demotiles.maplibre.org")
 	return strings.Join([]string{
 		"default-src 'self'",
 		"base-uri 'self'",

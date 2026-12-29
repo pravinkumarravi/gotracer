@@ -6,6 +6,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ApiError, apiRequest } from '@/lib/api';
 import { formatCoord, formatDistance, formatSpeed, formatUTCDateTime } from '@/lib/units';
@@ -132,19 +133,18 @@ export default function ReportsIndex({ appName, version, auth, devices }: Props)
                     <CardContent className="flex flex-wrap items-end gap-4 pt-6">
                         <div className="min-w-56 space-y-1.5">
                             <Label htmlFor="report-device">Device</Label>
-                            <select
-                                id="report-device"
-                                className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                                value={deviceId}
-                                onChange={(e) => setDeviceId(e.target.value)}
-                            >
-                                {devices.length === 0 ? <option value="">No devices</option> : null}
-                                {devices.map((d) => (
-                                    <option key={d.id} value={d.id}>
-                                        {d.name}
-                                    </option>
-                                ))}
-                            </select>
+                            <Select value={deviceId} onValueChange={setDeviceId} disabled={devices.length === 0}>
+                                <SelectTrigger id="report-device">
+                                    <SelectValue placeholder={devices.length === 0 ? 'No devices' : 'Select device'} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {devices.map((d) => (
+                                        <SelectItem key={d.id} value={d.id}>
+                                            {d.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
 
                         <div className="flex flex-wrap gap-1.5">

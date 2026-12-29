@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ApiError, apiRequest } from '@/lib/api';
 import { can } from '@/lib/auth';
@@ -67,31 +68,31 @@ export default function CommandsIndex({ appName, version, auth, devices, command
                             <form className="flex flex-wrap items-end gap-4" onSubmit={(e) => void sendCommand(e)}>
                                 <div className="min-w-56 space-y-1.5">
                                     <Label htmlFor="cmd-device">Device</Label>
-                                    <select
-                                        id="cmd-device"
-                                        className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                                        value={deviceId}
-                                        onChange={(e) => setDeviceId(e.target.value)}
-                                    >
-                                        {devices.map((d) => (
-                                            <option key={d.id} value={d.id}>
-                                                {d.name}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    <Select value={deviceId} onValueChange={setDeviceId} disabled={devices.length === 0}>
+                                        <SelectTrigger id="cmd-device">
+                                            <SelectValue placeholder="Select device" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {devices.map((d) => (
+                                                <SelectItem key={d.id} value={d.id}>
+                                                    {d.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                                 <div className="min-w-48 space-y-1.5">
                                     <Label htmlFor="cmd-type">Command Type</Label>
-                                    <select
-                                        id="cmd-type"
-                                        className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                                        value={type}
-                                        onChange={(e) => setType(e.target.value)}
-                                    >
-                                        <option value="positionSingle">Request Position</option>
-                                        <option value="engineStop">Engine Stop</option>
-                                        <option value="engineResume">Engine Resume</option>
-                                    </select>
+                                    <Select value={type} onValueChange={setType}>
+                                        <SelectTrigger id="cmd-type">
+                                            <SelectValue placeholder="Select command" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="positionSingle">Request Position</SelectItem>
+                                            <SelectItem value="engineStop">Engine Stop</SelectItem>
+                                            <SelectItem value="engineResume">Engine Resume</SelectItem>
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                                 <Button type="submit" disabled={sending || !deviceId}>
                                     <Send className="h-4 w-4" />

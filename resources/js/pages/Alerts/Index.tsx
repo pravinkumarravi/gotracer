@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ApiError, apiRequest } from '@/lib/api';
 import { can } from '@/lib/auth';
@@ -140,31 +141,34 @@ export default function AlertsIndex({
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label htmlFor="rule-type">Event Type</Label>
-                                    <select
-                                        id="rule-type"
-                                        className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
-                                        value={type}
-                                        onChange={(e) => setType(e.target.value)}
-                                    >
-                                        {RULE_TYPES.map((t) => (
-                                            <option key={t} value={t}>
-                                                {t}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    <Select value={type} onValueChange={setType}>
+                                        <SelectTrigger id="rule-type">
+                                            <SelectValue placeholder="Select event type" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {RULE_TYPES.map((t) => (
+                                                <SelectItem key={t} value={t}>
+                                                    {t}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label htmlFor="rule-channel">Channel</Label>
-                                    <select
-                                        id="rule-channel"
-                                        className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
+                                    <Select
                                         value={channel}
-                                        onChange={(e) => setChannel(e.target.value as 'web' | 'email' | 'webhook')}
+                                        onValueChange={(v) => setChannel(v as 'web' | 'email' | 'webhook')}
                                     >
-                                        <option value="web">In-App (Web)</option>
-                                        <option value="email">Email (SMTP)</option>
-                                        <option value="webhook">Webhook (HMAC)</option>
-                                    </select>
+                                        <SelectTrigger id="rule-channel">
+                                            <SelectValue placeholder="Select channel" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="web">In-App (Web)</SelectItem>
+                                            <SelectItem value="email">Email (SMTP)</SelectItem>
+                                            <SelectItem value="webhook">Webhook (HMAC)</SelectItem>
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                                 {channel === 'email' ? (
                                     <div className="space-y-1.5 md:col-span-2">

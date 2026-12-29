@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { AppSharedProps } from '@/types';
 
 function getTimezones(): string[] {
@@ -73,15 +73,19 @@ export default function Profile({ appName, version, auth, flash }: AppSharedProp
                             <div className="space-y-1.5">
                                 <Label htmlFor="timezone">Timezone</Label>
                                 <Select
-                                    id="timezone"
                                     value={form.data.timezone}
-                                    onChange={(e) => form.setData('timezone', e.target.value)}
+                                    onValueChange={(v) => form.setData('timezone', v)}
                                 >
-                                    {timezones.map((tz) => (
-                                        <option key={tz} value={tz}>
-                                            {tz}
-                                        </option>
-                                    ))}
+                                    <SelectTrigger id="timezone">
+                                        <SelectValue placeholder="Select timezone" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {timezones.map((tz) => (
+                                            <SelectItem key={tz} value={tz}>
+                                                {tz}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
                                 </Select>
                             </div>
 
@@ -89,29 +93,37 @@ export default function Profile({ appName, version, auth, flash }: AppSharedProp
                                 <div className="space-y-1.5">
                                     <Label htmlFor="distance_unit">Distance unit</Label>
                                     <Select
-                                        id="distance_unit"
                                         value={form.data.distance_unit}
-                                        onChange={(e) =>
-                                            form.setData('distance_unit', e.target.value as 'km' | 'mi' | 'nmi')
+                                        onValueChange={(v) =>
+                                            form.setData('distance_unit', v as 'km' | 'mi' | 'nmi')
                                         }
                                     >
-                                        <option value="km">Kilometers (km)</option>
-                                        <option value="mi">Miles (mi)</option>
-                                        <option value="nmi">Nautical miles (nmi)</option>
+                                        <SelectTrigger id="distance_unit">
+                                            <SelectValue placeholder="Select distance unit" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="km">Kilometers (km)</SelectItem>
+                                            <SelectItem value="mi">Miles (mi)</SelectItem>
+                                            <SelectItem value="nmi">Nautical miles (nmi)</SelectItem>
+                                        </SelectContent>
                                     </Select>
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label htmlFor="speed_unit">Speed unit</Label>
                                     <Select
-                                        id="speed_unit"
                                         value={form.data.speed_unit}
-                                        onChange={(e) =>
-                                            form.setData('speed_unit', e.target.value as 'kph' | 'mph' | 'kn')
+                                        onValueChange={(v) =>
+                                            form.setData('speed_unit', v as 'kph' | 'mph' | 'kn')
                                         }
                                     >
-                                        <option value="kph">km/h (kph)</option>
-                                        <option value="mph">mph</option>
-                                        <option value="kn">knots (kn)</option>
+                                        <SelectTrigger id="speed_unit">
+                                            <SelectValue placeholder="Select speed unit" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="kph">km/h (kph)</SelectItem>
+                                            <SelectItem value="mph">mph</SelectItem>
+                                            <SelectItem value="kn">knots (kn)</SelectItem>
+                                        </SelectContent>
                                     </Select>
                                 </div>
                             </div>

@@ -47,6 +47,8 @@ func API(route *routing.Router, _ *config.Config) {
 	v1.Middleware(authhttp.RequirePermission{Permission: policies.PermPositionsRead}).Get("/devices/{id}/positions", apiv1.ListDevicePositions)
 
 	v1.Middleware(authhttp.RequirePermission{Permission: policies.PermGeofencesRead}).Get("/geofences/geojson", apiv1.GeofencesGeoJSON)
+	v1.Middleware(authhttp.RequirePermission{Permission: policies.PermGeofencesWrite}).Get("/geofences/boundary/search", apiv1.SearchBoundaryGeofences)
+	v1.Middleware(authhttp.RequirePermission{Permission: policies.PermGeofencesWrite}).Get("/geofences/boundary/reverse", apiv1.ReverseBoundaryGeofence)
 	v1.Middleware(authhttp.RequirePermission{Permission: policies.PermGeofencesRead}).Get("/geofences", apiv1.ListGeofences)
 	v1.Middleware(authhttp.RequirePermission{Permission: policies.PermGeofencesWrite}).Post("/geofences", apiv1.StoreGeofence)
 	v1.Middleware(authhttp.RequirePermission{Permission: policies.PermGeofencesRead}).Get("/geofences/{id}", apiv1.ShowGeofence)

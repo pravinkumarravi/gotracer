@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ApiError, apiRequest } from '@/lib/api';
 import { can } from '@/lib/auth';
 import { appendTrailPoint, haversineMeters } from '@/lib/geojson';
@@ -177,7 +178,7 @@ export default function MapIndex({
 
     return (
         <AppShell appName={appName || 'Traccar Go'} version={version} user={user}>
-            <div className="flex h-[calc(100vh-3.5rem)] flex-col gap-3 md:flex-row">
+            <div className="flex h-[calc(100vh-6.5rem)] min-h-[540px] flex-col gap-3 md:flex-row">
                 {/* Fleet Drawer */}
                 <aside className="flex w-full shrink-0 flex-col gap-3 overflow-y-auto rounded-lg border border-border bg-card p-3 md:w-80">
                     <div className="flex items-center justify-between">
@@ -202,30 +203,33 @@ export default function MapIndex({
                     </div>
 
                     <div className="flex gap-2">
-                        <select
-                            aria-label="Status filter"
-                            className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+                        <Select
                             value={statusFilter}
-                            onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+                            onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}
                         >
-                            <option value="all">All Status</option>
-                            <option value="online">Online</option>
-                            <option value="offline">Offline</option>
-                            <option value="unknown">Unknown</option>
-                        </select>
-                        <select
-                            aria-label="Group filter"
-                            className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
-                            value={groupFilter}
-                            onChange={(e) => setGroupFilter(e.target.value)}
-                        >
-                            <option value="all">All Groups</option>
-                            {groups.map((g) => (
-                                <option key={g.id} value={g.id}>
-                                    {g.name}
-                                </option>
-                            ))}
-                        </select>
+                            <SelectTrigger aria-label="Status filter" className="h-8 text-xs">
+                                <SelectValue placeholder="All Status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Status</SelectItem>
+                                <SelectItem value="online">Online</SelectItem>
+                                <SelectItem value="offline">Offline</SelectItem>
+                                <SelectItem value="unknown">Unknown</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <Select value={groupFilter} onValueChange={setGroupFilter}>
+                            <SelectTrigger aria-label="Group filter" className="h-8 text-xs">
+                                <SelectValue placeholder="All Groups" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Groups</SelectItem>
+                                {groups.map((g) => (
+                                    <SelectItem key={g.id} value={g.id}>
+                                        {g.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     </div>
 
                     <div className="flex flex-col gap-1.5">
@@ -266,7 +270,7 @@ export default function MapIndex({
                 </aside>
 
                 {/* Main Map Area */}
-                <div className="relative flex min-h-[420px] flex-1 flex-col overflow-hidden rounded-lg border border-border">
+                <div className="relative min-h-[480px] min-w-0 flex-1 overflow-hidden rounded-lg border border-border">
                     <div className="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-2">
                         <Button size="sm" variant="secondary" onClick={() => setFitSignal((n) => n + 1)}>
                             <LocateFixed className="h-4 w-4" />
@@ -283,12 +287,19 @@ export default function MapIndex({
                         <Button
                             size="sm"
                             variant="secondary"
+                            title={`Switch map style (current: ${styleUrl})`}
                             onClick={() =>
-                                setStyleUrl((u) =>
-                                    u === map_style_url
-                                        ? 'https://tiles.openfreemap.org/styles/liberty'
-                                        : map_style_url,
-                                )
+                                setStyleUrl((u) => {
+                                    const liberty = 'https://tiles.openfreemap.org/styles/liberty';
+                                    const positron = 'https://tiles.openfreemap.org/styles/positron';
+                                    if (u === liberty) {
+                                        return positron;
+                                    }
+                                    if (u === map_style_url) {
+                                        return liberty;
+                                    }
+                                    return map_style_url;
+                                })
                             }
                         >
                             <Layers className="h-4 w-4" />
@@ -397,24 +408,26 @@ export default function MapIndex({
                         </Card>
                     ) : null}
 
-                    <ErrorBoundary>
-                        <MapCanvas
-                            styleUrl={styleUrl}
-                            devices={devices}
-                            geofences={geofences}
-                            selectedDeviceId={selectedId}
-                            followSelected={follow}
-                            trail={trail}
-                            drawMode={drawMode}
-                            drawPoints={drawPoints}
-                            fitFleetSignal={fitSignal}
-                            onSelectDevice={setSelectedId}
-                            onDrawClick={handleDrawClick}
-                        />
-                    </ErrorBoundary>
+                    <div className="absolute inset-0">
+                        <ErrorBoundary>
+                            <MapCanvas
+                                styleUrl={styleUrl}
+                                devices={devices}
+                                geofences={geofences}
+                                selectedDeviceId={selectedId}
+                                followSelected={follow}
+                                trail={trail}
+                                drawMode={drawMode}
+                                drawPoints={drawPoints}
+                                fitFleetSignal={fitSignal}
+                                onSelectDevice={setSelectedId}
+                                onDrawClick={handleDrawClick}
+                            />
+                        </ErrorBoundary>
+                    </div>
 
                     {selectedDevice?.latest_position ? (
-                        <Card className="absolute right-3 bottom-3 left-3 z-10 shadow-md md:left-auto md:w-80">
+                        <Card className="absolute right-3 bottom-3 left-3 z-10 shadow-md md:right-auto md:w-80">
                             <CardContent className="grid grid-cols-2 gap-2 p-3 text-xs">
                                 <div className="col-span-2 flex items-center justify-between">
                                     <span className="font-semibold">{selectedDevice.name}</span>

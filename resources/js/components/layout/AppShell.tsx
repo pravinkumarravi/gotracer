@@ -6,9 +6,9 @@ import {
     FolderTree,
     IdCard,
     KeyRound,
+    LayoutDashboard,
     LogOut,
     Map,
-    Menu,
     Moon,
     Radio,
     Settings,
@@ -59,10 +59,35 @@ export function AppShell({ appName, version, user, children }: AppShellProps) {
                         variant="ghost"
                         size="icon"
                         aria-label="Toggle navigation"
+                        aria-expanded={sidebarOpen}
                         data-testid="toggle-sidebar"
                         onClick={() => setSidebarOpen((open) => !open)}
+                        className="group"
                     >
-                        <Menu className="h-4 w-4" />
+                        <span className="relative flex h-4 w-4 flex-col items-center justify-center" aria-hidden="true">
+                            <span
+                                className={cn(
+                                    'absolute h-[1.75px] w-4 rounded-full bg-current transition-all duration-300 ease-in-out motion-reduce:transition-none',
+                                    sidebarOpen
+                                        ? 'translate-y-0 rotate-45'
+                                        : '-translate-y-[5px] rotate-0 group-hover:w-3.5',
+                                )}
+                            />
+                            <span
+                                className={cn(
+                                    'absolute h-[1.75px] w-4 rounded-full bg-current transition-all duration-200 ease-in-out motion-reduce:transition-none',
+                                    sidebarOpen ? 'scale-x-0 opacity-0' : 'scale-x-100 opacity-100',
+                                )}
+                            />
+                            <span
+                                className={cn(
+                                    'absolute h-[1.75px] w-4 rounded-full bg-current transition-all duration-300 ease-in-out motion-reduce:transition-none',
+                                    sidebarOpen
+                                        ? 'translate-y-0 -rotate-45'
+                                        : 'translate-y-[5px] rotate-0 group-hover:w-3.5',
+                                )}
+                            />
+                        </span>
                     </Button>
                     <Link href="/" className="text-sm font-semibold tracking-tight hover:underline">
                         {appName}
@@ -118,6 +143,16 @@ export function AppShell({ appName, version, user, children }: AppShellProps) {
                     )}
                 >
                     <nav className="flex flex-col gap-1">
+                        {user ? (
+                            <Link
+                                href="/"
+                                className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm hover:bg-accent"
+                            >
+                                <LayoutDashboard className="h-4 w-4" />
+                                <span>Dashboard</span>
+                            </Link>
+                        ) : null}
+
                         {user && can(user, 'devices:read') ? (
                             <Link
                                 href="/map"
@@ -311,7 +346,7 @@ export function AppShell({ appName, version, user, children }: AppShellProps) {
                     )}
                 </aside>
 
-                <main className="flex-1 p-6">{children}</main>
+                <main className="min-w-0 flex-1 p-6">{children}</main>
             </div>
         </div>
     );

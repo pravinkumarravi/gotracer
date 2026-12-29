@@ -5,12 +5,18 @@ import {
     type MapMouseEvent,
     Marker,
     NavigationControl,
+    setWorkerUrl,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import * as React from 'react';
 
 import { geofencesToFeatureCollection } from '@/lib/geojson';
 import type { DeviceDTO, GeofenceDTO } from '@/types/fleet';
+
+if (typeof window !== 'undefined') {
+    setWorkerUrl(maplibreWorkerUrl);
+}
 
 export type DrawMode = 'none' | 'circle' | 'polygon' | 'linestring';
 
@@ -28,6 +34,11 @@ export interface MapCanvasProps {
     onDrawClick: (lon: number, lat: number) => void;
 }
 
+interface MarkerEntry {
+    marker: Marker;
+    inner: HTMLDivElement;
+}
+
 function statusColor(status: DeviceDTO['status']): string {
     switch (status) {
         case 'online':
@@ -36,6 +47,71 @@ function statusColor(status: DeviceDTO['status']): string {
             return '#dc2626';
         default:
             return '#64748b';
+    }
+}
+
+function ensureOverlaySourcesAndLayers(map: MapLibreMap): void {
+    if (!map.getSource('geofences')) {
+        map.addSource('geofences', {
+            type: 'geojson',
+            data: { type: 'FeatureCollection', features: [] },
+        });
+    }
+    if (!map.getLayer('geofences-fill')) {
+        map.addLayer({
+            id: 'geofences-fill',
+            type: 'fill',
+            source: 'geofences',
+            filter: ['==', ['geometry-type'], 'Polygon'],
+            paint: { 'fill-color': '#2563eb', 'fill-opacity': 0.16 },
+        });
+    }
+    if (!map.getLayer('geofences-outline')) {
+        map.addLayer({
+            id: 'geofences-outline',
+            type: 'line',
+            source: 'geofences',
+            paint: { 'line-color': '#2563eb', 'line-width': 2 },
+        });
+    }
+
+    if (!map.getSource('trail')) {
+        map.addSource('trail', {
+            type: 'geojson',
+            data: { type: 'FeatureCollection', features: [] },
+        });
+    }
+    if (!map.getLayer('trail-line')) {
+        map.addLayer({
+            id: 'trail-line',
+            type: 'line',
+            source: 'trail',
+            paint: { 'line-color': '#f59e0b', 'line-width': 3 },
+        });
+    }
+
+    if (!map.getSource('draft-geofence')) {
+        map.addSource('draft-geofence', {
+            type: 'geojson',
+            data: { type: 'FeatureCollection', features: [] },
+        });
+    }
+    if (!map.getLayer('draft-line')) {
+        map.addLayer({
+            id: 'draft-line',
+            type: 'line',
+            source: 'draft-geofence',
+            paint: { 'line-color': '#9333ea', 'line-width': 2, 'line-dasharray': [2, 2] },
+        });
+    }
+    if (!map.getLayer('draft-points')) {
+        map.addLayer({
+            id: 'draft-points',
+            type: 'circle',
+            source: 'draft-geofence',
+            filter: ['==', ['geometry-type'], 'Point'],
+            paint: { 'circle-radius': 5, 'circle-color': '#9333ea' },
+        });
     }
 }
 
@@ -54,105 +130,93 @@ export function MapCanvas({
 }: MapCanvasProps) {
     const containerRef = React.useRef<HTMLDivElement | null>(null);
     const mapRef = React.useRef<MapLibreMap | null>(null);
-    const markersRef = React.useRef<Map<string, Marker>>(new Map());
+    const activeStyleRef = React.useRef<string>(styleUrl);
+    const markersRef = React.useRef<Map<string, MarkerEntry>>(new Map());
     const drawModeRef = React.useRef<DrawMode>(drawMode);
     const onDrawClickRef = React.useRef(onDrawClick);
+    const onSelectDeviceRef = React.useRef(onSelectDevice);
+    const [styleReady, setStyleReady] = React.useState(false);
 
     drawModeRef.current = drawMode;
     onDrawClickRef.current = onDrawClick;
+    onSelectDeviceRef.current = onSelectDevice;
 
     React.useEffect(() => {
-        if (!containerRef.current || mapRef.current) {
+        const container = containerRef.current;
+        if (!container || mapRef.current) {
             return;
         }
         const map = new MapLibreMap({
-            container: containerRef.current,
-            style: styleUrl,
+            container,
+            style: activeStyleRef.current,
             center: [80.2707, 13.0827],
             zoom: 11,
+            attributionControl: { compact: true },
         });
         map.addControl(new NavigationControl(), 'top-right');
 
-        map.on('load', () => {
-            map.addSource('geofences', {
-                type: 'geojson',
-                data: { type: 'FeatureCollection', features: [] },
-            });
-            map.addLayer({
-                id: 'geofences-fill',
-                type: 'fill',
-                source: 'geofences',
-                filter: ['==', ['geometry-type'], 'Polygon'],
-                paint: { 'fill-color': '#2563eb', 'fill-opacity': 0.16 },
-            });
-            map.addLayer({
-                id: 'geofences-outline',
-                type: 'line',
-                source: 'geofences',
-                paint: { 'line-color': '#2563eb', 'line-width': 2 },
-            });
+        const handleStyleLoad = () => {
+            ensureOverlaySourcesAndLayers(map);
+            setStyleReady(true);
+        };
 
-            map.addSource('trail', {
-                type: 'geojson',
-                data: { type: 'FeatureCollection', features: [] },
-            });
-            map.addLayer({
-                id: 'trail-line',
-                type: 'line',
-                source: 'trail',
-                paint: { 'line-color': '#f59e0b', 'line-width': 3 },
-            });
-
-            map.addSource('draft-geofence', {
-                type: 'geojson',
-                data: { type: 'FeatureCollection', features: [] },
-            });
-            map.addLayer({
-                id: 'draft-line',
-                type: 'line',
-                source: 'draft-geofence',
-                paint: { 'line-color': '#9333ea', 'line-width': 2, 'line-dasharray': [2, 2] },
-            });
-            map.addLayer({
-                id: 'draft-points',
-                type: 'circle',
-                source: 'draft-geofence',
-                filter: ['==', ['geometry-type'], 'Point'],
-                paint: { 'circle-radius': 5, 'circle-color': '#9333ea' },
-            });
+        map.on('style.load', handleStyleLoad);
+        map.on('error', (evt) => {
+            console.warn('MapLibre error:', evt.error?.message || evt);
         });
-
         map.on('click', (e: MapMouseEvent) => {
             if (drawModeRef.current !== 'none') {
                 onDrawClickRef.current(e.lngLat.lng, e.lngLat.lat);
             }
         });
 
+        const resizeObserver =
+            typeof ResizeObserver !== 'undefined'
+                ? new ResizeObserver(() => {
+                      map.resize();
+                  })
+                : null;
+        resizeObserver?.observe(container);
+
         mapRef.current = map;
         return () => {
-            markersRef.current.forEach((m) => m.remove());
+            resizeObserver?.disconnect();
+            map.off('style.load', handleStyleLoad);
+            markersRef.current.forEach((entry) => entry.marker.remove());
             markersRef.current.clear();
             map.remove();
             mapRef.current = null;
+            setStyleReady(false);
         };
+    }, []);
+
+    // Switch basemap style without recreating the map or dropping markers.
+    React.useEffect(() => {
+        const map = mapRef.current;
+        if (!map || styleUrl === activeStyleRef.current) {
+            return;
+        }
+        activeStyleRef.current = styleUrl;
+        setStyleReady(false);
+        map.setStyle(styleUrl);
     }, [styleUrl]);
 
     // Sync geofence overlays
     React.useEffect(() => {
         const map = mapRef.current;
-        if (!map || !map.isStyleLoaded()) {
+        if (!map || !styleReady) {
             return;
         }
         const src = map.getSource('geofences') as GeoJSONSource | undefined;
         if (src) {
             void src.setData(geofencesToFeatureCollection(geofences) as never);
         }
-    }, [geofences]);
+    }, [geofences, styleReady]);
 
     // Sync followed device breadcrumb trail
     React.useEffect(() => {
         const map = mapRef.current;
-        if (!map || !map.isStyleLoaded()) {
+        if (!map || !styleReady) {
             return;
         }
         const src = map.getSource('trail') as GeoJSONSource | undefined;
@@ -165,12 +229,12 @@ export function MapCanvas({
                         : [],
             } as never);
         }
-    }, [trail]);
+    }, [trail, styleReady]);
 
     // Sync interactive drawing draft
     React.useEffect(() => {
         const map = mapRef.current;
-        if (!map || !map.isStyleLoaded()) {
+        if (!map || !styleReady) {
             return;
         }
         const src = map.getSource('draft-geofence') as GeoJSONSource | undefined;
@@ -190,9 +254,9 @@ export function MapCanvas({
             });
         }
         void src.setData({ type: 'FeatureCollection', features } as never);
-    }, [drawPoints]);
+    }, [drawPoints, styleReady]);
 
-    // Sync heading-rotated device markers
+    // Sync heading-rotated device markers without overwriting MapLibre's positioning transform.
     React.useEffect(() => {
         const map = mapRef.current;
         if (!map) {
@@ -206,32 +270,40 @@ export function MapCanvas({
             }
             activeIds.add(dev.id);
             const selected = dev.id === selectedDeviceId;
-            let marker = markersRef.current.get(dev.id);
-            if (!marker) {
+            let entry = markersRef.current.get(dev.id);
+            if (!entry) {
                 const el = document.createElement('button');
                 el.type = 'button';
                 el.setAttribute('aria-label', dev.name);
-                el.className =
+                el.className = 'cursor-pointer border-0 bg-transparent p-0 focus:outline-none';
+                const inner = document.createElement('div');
+                inner.className =
                     'flex h-7 w-7 items-center justify-center rounded-full border-2 border-white shadow-md transition-transform';
-                el.innerHTML =
-                    '<svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>';
+                inner.innerHTML =
+                    '<svg width="14" height="14" viewBox="0 0 24 24" fill="white" aria-hidden="true"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>';
+                el.appendChild(inner);
                 el.addEventListener('click', (evt) => {
                     evt.stopPropagation();
-                    onSelectDevice(dev.id);
+                    onSelectDeviceRef.current(dev.id);
                 });
-                marker = new Marker({ element: el }).setLngLat([lp.longitude, lp.latitude]).addTo(map);
-                markersRef.current.set(dev.id, marker);
+                const marker = new Marker({ element: el, anchor: 'center' })
+                    .setLngLat([lp.longitude, lp.latitude])
+                    .addTo(map);
+                entry = { marker, inner };
+                markersRef.current.set(dev.id, entry);
             } else {
-                marker.setLngLat([lp.longitude, lp.latitude]);
+                entry.marker.setLngLat([lp.longitude, lp.latitude]);
             }
-            const el = marker.getElement();
-            el.style.backgroundColor = statusColor(dev.status);
-            el.style.transform = `scale(${selected ? 1.2 : 1}) rotate(${lp.course || 0}deg)`;
-            el.style.zIndex = selected ? '10' : '1';
+            entry.inner.style.backgroundColor = statusColor(dev.status);
+            entry.inner.style.transform = `scale(${selected ? 1.2 : 1}) rotate(${lp.course || 0}deg)`;
+            entry.inner.style.boxShadow = selected
+                ? '0 0 0 3px rgba(37, 99, 235, 0.35), 0 4px 10px rgba(0, 0, 0, 0.25)'
+                : '';
+            entry.marker.getElement().style.zIndex = selected ? '10' : '1';
         }
-        for (const [id, marker] of markersRef.current.entries()) {
+        for (const [id, entry] of markersRef.current.entries()) {
             if (!activeIds.has(id)) {
-                marker.remove();
+                entry.marker.remove();
                 markersRef.current.delete(id);
             }
         }
@@ -242,7 +314,7 @@ export function MapCanvas({
                 map.easeTo({ center: [sel.latest_position.longitude, sel.latest_position.latitude], duration: 300 });
             }
         }
-    }, [devices, selectedDeviceId, followSelected, onSelectDevice]);
+    }, [devices, selectedDeviceId, followSelected]);
 
     // Fit fleet bounds when requested
     React.useEffect(() => {

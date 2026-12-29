@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { can } from '@/lib/auth';
 import type { AppSharedProps, GroupDTO } from '@/types';
 
@@ -141,16 +141,20 @@ export default function Groups({ appName, version, auth, flash, groups }: Props)
                         <div className="space-y-1.5">
                             <Label htmlFor="group-parent">Parent group (optional)</Label>
                             <Select
-                                id="group-parent"
-                                value={form.data.parent_id}
-                                onChange={(e) => form.setData('parent_id', e.target.value)}
+                                value={form.data.parent_id || '__none__'}
+                                onValueChange={(v) => form.setData('parent_id', v === '__none__' ? '' : v)}
                             >
-                                <option value="">None (root)</option>
-                                {groups.map((g) => (
-                                    <option key={g.id} value={g.id}>
-                                        {g.name}
-                                    </option>
-                                ))}
+                                <SelectTrigger id="group-parent">
+                                    <SelectValue placeholder="None (root)" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="__none__">None (root)</SelectItem>
+                                    {groups.map((g) => (
+                                        <SelectItem key={g.id} value={g.id}>
+                                            {g.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
                             </Select>
                         </div>
                         <div className="space-y-1.5">

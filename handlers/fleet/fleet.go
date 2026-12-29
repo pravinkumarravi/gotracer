@@ -9,6 +9,7 @@ import (
 
 	"app/authhttp"
 	"app/repositories"
+	"app/services"
 )
 
 func Devices(r *web.Request) *web.Response {
@@ -40,8 +41,14 @@ func Geofences(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	cfg := services.From(r).Config
+	mapStyleURL := "https://demotiles.maplibre.org/style.json"
+	if cfg != nil && cfg.MapStyleURL != "" {
+		mapStyleURL = cfg.MapStyleURL
+	}
 	return inertia.Render("Geofences/Index", inertia.Props{
-		"geofences": items,
+		"geofences":     items,
+		"map_style_url": mapStyleURL,
 	})
 }
 

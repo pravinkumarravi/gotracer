@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ApiError, apiRequest } from '@/lib/api';
 import { can } from '@/lib/auth';
@@ -162,18 +162,22 @@ export default function MaintenancesIndex({ appName, version, auth, maintenances
                         <div className="space-y-1.5">
                             <Label htmlFor="maint-type">Metric</Label>
                             <Select
-                                id="maint-type"
                                 value={form.type}
-                                onChange={(e) =>
+                                onValueChange={(v) =>
                                     setForm({
                                         ...form,
-                                        type: e.target.value as 'totalDistance' | 'odometer' | 'hours',
+                                        type: v as 'totalDistance' | 'odometer' | 'hours',
                                     })
                                 }
                             >
-                                <option value="totalDistance">totalDistance (meters)</option>
-                                <option value="odometer">odometer (meters)</option>
-                                <option value="hours">hours</option>
+                                <SelectTrigger id="maint-type">
+                                    <SelectValue placeholder="Select metric" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="totalDistance">totalDistance (meters)</SelectItem>
+                                    <SelectItem value="odometer">odometer (meters)</SelectItem>
+                                    <SelectItem value="hours">hours</SelectItem>
+                                </SelectContent>
                             </Select>
                         </div>
                         <div className="grid gap-4 sm:grid-cols-2">

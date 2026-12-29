@@ -10,7 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { can } from '@/lib/auth';
 import type { AppSharedProps, GroupDTO, Role, UserRowDTO } from '@/types';
@@ -104,16 +104,20 @@ export default function Users({ appName, version, auth, flash, users, total, gro
                                     className="w-52"
                                 />
                                 <Select
-                                    value={roleFilter}
-                                    onChange={(e) => setRoleFilter(e.target.value)}
-                                    className="w-36"
+                                    value={roleFilter || '__all__'}
+                                    onValueChange={(v) => setRoleFilter(v === '__all__' ? '' : v)}
                                 >
-                                    <option value="">All roles</option>
-                                    {ALL_ROLES.map((r) => (
-                                        <option key={r} value={r}>
-                                            {r}
-                                        </option>
-                                    ))}
+                                    <SelectTrigger className="w-36" aria-label="Filter by role">
+                                        <SelectValue placeholder="All roles" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="__all__">All roles</SelectItem>
+                                        {ALL_ROLES.map((r) => (
+                                            <SelectItem key={r} value={r}>
+                                                {r}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
                                 </Select>
                                 <Button type="submit" variant="outline" size="sm">
                                     Filter
@@ -218,15 +222,19 @@ export default function Users({ appName, version, auth, flash, users, total, gro
                         <div className="space-y-1.5">
                             <Label htmlFor="user-role">Role</Label>
                             <Select
-                                id="user-role"
                                 value={form.data.role}
-                                onChange={(e) => form.setData('role', e.target.value as Role)}
+                                onValueChange={(v) => form.setData('role', v as Role)}
                             >
-                                {assignableRoles.map((r) => (
-                                    <option key={r} value={r}>
-                                        {r}
-                                    </option>
-                                ))}
+                                <SelectTrigger id="user-role">
+                                    <SelectValue placeholder="Select role" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {assignableRoles.map((r) => (
+                                        <SelectItem key={r} value={r}>
+                                            {r}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
                             </Select>
                         </div>
                         {groups.length > 0 ? (

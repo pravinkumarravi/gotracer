@@ -1,0 +1,105 @@
+services:
+    postgres:
+        image: postgis/postgis:16-3.4
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: ${POSTGRES_DB:-traccar_go}
+            POSTGRES_USER: ${POSTGRES_USER:-traccar}
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+        volumes:
+            - pg_data:/var/lib/postgresql/data
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-traccar} -d ${POSTGRES_DB:-traccar_go}"]
+            interval: 10s
+            timeout: 5s
+            retries: 10
+
+    redis:
+        image: redis:7-alpine
+        restart: unless-stopped
+        command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}"]
+        volumes:
+            - redis_data:/data
+        healthcheck:
+            test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+            interval: 10s
+            timeout: 3s
+            retries: 10
+
+    web:
+        build:
+            context: ../..
+            dockerfile: deploy/docker/Dockerfile.server
+        restart: unless-stopped
+        command: ["serve"]
+        environment:
+            APP_ENV: production
+            APP_DEBUG: "false"
+            APP_ROLE: web
+            SESSION_SECURE_COOKIE: "true"
+            DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+            REDIS_URL: ${REDIS_URL:?REDIS_URL is required}
+            METRICS_BEARER_TOKEN: ${METRICS_BEARER_TOKEN:?METRICS_BEARER_TOKEN is required}
+        ports:
+            - "8000:8000"
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        read_only: true
+        tmpfs: [/tmp]
+
+    ingest:
+        build:
+            context: ../..
+            dockerfile: deploy/docker/Dockerfile.server
+        restart: unless-stopped
+        command: ["ingest:start"]
+        environment:
+            APP_ENV: production
+            APP_DEBUG: "false"
+            APP_ROLE: ingest
+            INGEST_ENABLED: "true"
+            DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+            REDIS_URL: ${REDIS_URL:?REDIS_URL is required}
+        ports:
+            - "5055:5055"
+            - "5023:5023"
+            - "5027:5027"
+            - "5013:5013/tcp"
+            - "5013:5013/udp"
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        read_only: true
+        tmpfs: [/tmp]
+
+    worker:
+        build:
+            context: ../..
+            dockerfile: deploy/docker/Dockerfile.server
+        restart: unless-stopped
+        command: ["ingest:start"]
+        environment:
+            APP_ENV: production
+            APP_DEBUG: "false"
+            APP_ROLE: worker
+            PIPELINE_ENABLED: "true"
+            ALERTS_ENABLED: "true"
+            DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+            REDIS_URL: ${REDIS_URL:?REDIS_URL is required}
+            WEBHOOK_SECRET_KEY: ${WEBHOOK_SECRET_KEY:?WEBHOOK_SECRET_KEY is required}
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        read_only: true
+        tmpfs: [/tmp]
+
+volumes:
+    pg_data:
+    redis_data:

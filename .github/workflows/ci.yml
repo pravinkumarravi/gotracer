@@ -1,0 +1,104 @@
+name: CI
+
+on:
+    push:
+        branches: [main, '0.x']
+    pull_request:
+
+jobs:
+    backend:
+        runs-on: ubuntu-latest
+        services:
+            postgres:
+                image: postgis/postgis:16-3.4
+                env:
+                    POSTGRES_DB: traccar_go_test
+                    POSTGRES_USER: traccar
+                    POSTGRES_PASSWORD: secret
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd="pg_isready -U traccar -d traccar_go_test"
+                    --health-interval=5s --health-timeout=5s --health-retries=10
+            redis:
+                image: redis:7-alpine
+                ports:
+                    - 6379:6379
+                options: >-
+                    --health-cmd="redis-cli ping"
+                    --health-interval=5s --health-timeout=3s --health-retries=10
+            mailpit:
+                image: axllent/mailpit:latest
+                ports:
+                    - 1025:1025
+                    - 8025:8025
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-go@v5
+              with:
+                  go-version-file: go.mod
+                  cache: true
+            - uses: golangci/golangci-lint-action@v6
+            - name: Vulnerability scan (govulncheck)
+              run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+            - name: Unit tests
+              run: go test -race -count=1 ./internal/... ./policies/... ./authhttp/... ./repositories/... ./cmd/simulator/...
+            - name: Run database migrations
+              env:
+                  APP_ENV: testing
+                  APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+                  DATABASE_URL: postgres://traccar:secret@127.0.0.1:5432/traccar_go_test?sslmode=disable&timezone=UTC
+                  REDIS_URL: redis://127.0.0.1:6379
+              run: go run . migrate
+            - name: Feature tests
+              env:
+                  APP_ENV: testing
+                  APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+                  DATABASE_URL: postgres://traccar:secret@127.0.0.1:5432/traccar_go_test?sslmode=disable&timezone=UTC
+                  REDIS_URL: redis://127.0.0.1:6379
+              run: go test -race -count=1 ./tests/feature/...
+            - name: Integration tests (PostGIS + Redis + Mailpit)
+              env:
+                  TEST_DB_DSN: postgres://traccar:secret@127.0.0.1:5432/traccar_go_test?sslmode=disable&timezone=UTC
+                  TEST_REDIS_ADDR: 127.0.0.1:6379
+                  TEST_MAIL_HOST: 127.0.0.1
+                  TEST_MAIL_PORT: 1025
+                  TEST_MAIL_UI: http://127.0.0.1:8025
+              run: go test -tags=integration -race -count=1 ./tests/integration/...
+
+    frontend:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - run: npm run types:check
+            - run: npm run check
+            - run: npm run test
+            - run: npm run build
+
+    fuzz-smoke:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-go@v5
+              with:
+                  go-version-file: go.mod
+                  cache: true
+            - name: Run protocol fuzz smoke tests
+              run: |
+                  for pkg_target in \
+                    "./internal/tracking/protocol/osmand:FuzzOsmAndDecodeHTTP" \
+                    "./internal/tracking/protocol/gt06:FuzzGT06FrameDecoder" \
+                    "./internal/tracking/protocol/gt06:FuzzGT06Decode" \
+                    "./internal/tracking/protocol/teltonika:FuzzTeltonikaFrameDecoder" \
+                    "./internal/tracking/protocol/teltonika:FuzzTeltonikaDecode" \
+                    "./internal/tracking/protocol/h02:FuzzH02FrameDecoder" \
+                    "./internal/tracking/protocol/h02:FuzzH02Decode"; do
+                    pkg="${pkg_target%%:*}"
+                    target="${pkg_target##*:}"
+                    go test -fuzz="^${target}$" -fuzztime=10s "$pkg"
+                  done

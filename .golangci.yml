@@ -1,0 +1,21 @@
+run:
+    timeout: 3m
+
+linters:
+    enable:
+        - errcheck
+        - govet
+        - ineffassign
+        - staticcheck
+        - unused
+        - misspell
+        - gosec
+        - revive
+
+linters-settings:
+    gosec:
+        excludes:
+            - G115 # review manually when decoding binary GPS protocols in Step 05
+
+issues:
+    exclude-use-default: false

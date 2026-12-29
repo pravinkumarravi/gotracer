@@ -1,6 +1,7 @@
 package factories
 
 import (
+	"github.com/google/uuid"
 	"go.laravel.com/factory"
 
 	"app/models"
@@ -8,10 +9,13 @@ import (
 
 var User = factory.New(func(fake *factory.Faker) models.User {
 	return models.User{
+		ID:              uuid.New(),
 		Name:            fake.Name(),
 		Email:           fake.Unique().Email(),
 		EmailVerifiedAt: new(fake.Now()),
-		Password:        fake.Password(),
+		PasswordHash:    fake.Password(),
+		Role:            "viewer",
+		AuthVersion:     1,
 	}
 })
 

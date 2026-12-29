@@ -12,10 +12,14 @@
 /.zed
 /app
 /app.exe
+/bin
 /bootstrap/ssr
+/coverage
 /node_modules
+/playwright-report
 /public/build
 /public/hot
 /storage/framework/air
 /storage/framework/air-queue
+/test-results
 Thumbs.db

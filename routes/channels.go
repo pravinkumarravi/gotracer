@@ -4,11 +4,32 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"app/models"
+	"app/authhttp"
+	"app/policies"
 )
 
 func Channels(channel *routing.Channels) {
-	channel.Private("example-channel", func(_ *web.Request, _ *models.User) (bool, error) {
-		return true, nil
+	channel.PrivateRequest("org.{org}.positions", func(r *web.Request) (bool, error) {
+		p, ok, err := authhttp.ResolvePrincipal(r)
+		if err != nil || !ok {
+			return false, err
+		}
+		return policies.CanAuthorizeChannel(p, "private-org."+r.PathValue("org")+".positions"), nil
+	})
+
+	channel.PrivateRequest("user.{user}.notifications", func(r *web.Request) (bool, error) {
+		p, ok, err := authhttp.ResolvePrincipal(r)
+		if err != nil || !ok {
+			return false, err
+		}
+		return policies.CanAuthorizeChannel(p, "private-user."+r.PathValue("user")+".notifications"), nil
+	})
+
+	channel.PrivateRequest("group.{group}.positions", func(r *web.Request) (bool, error) {
+		p, ok, err := authhttp.ResolvePrincipal(r)
+		if err != nil || !ok {
+			return false, err
+		}
+		return policies.CanAuthorizeChannel(p, "private-group."+r.PathValue("group")+".positions"), nil
 	})
 }

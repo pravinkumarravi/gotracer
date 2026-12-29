@@ -1,0 +1,75 @@
+name: traccar-go
+
+services:
+    postgres:
+        image: postgis/postgis:16-3.4
+        container_name: traccar_go_postgres
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: ${DB_DATABASE:-traccar_go}
+            POSTGRES_USER: ${DB_USERNAME:-traccar}
+            POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+            TZ: UTC
+        ports:
+            - '${DB_PORT:-5432}:5432'
+        volumes:
+            - pgdata:/var/lib/postgresql/data
+            - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U ${DB_USERNAME:-traccar} -d ${DB_DATABASE:-traccar_go}']
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+    redis:
+        image: redis:7-alpine
+        container_name: traccar_go_redis
+        restart: unless-stopped
+        command: ['redis-server', '--appendonly', 'yes']
+        ports:
+            - '${REDIS_PORT:-6379}:6379'
+        volumes:
+            - redisdata:/data
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 5s
+            timeout: 3s
+            retries: 10
+
+    mailpit:
+        image: axllent/mailpit:latest
+        container_name: traccar_go_mailpit
+        restart: unless-stopped
+        ports:
+            - '${MAIL_PORT:-1025}:1025'
+            - '${MAIL_UI_PORT:-8025}:8025'
+        healthcheck:
+            test: ['CMD', 'wget', '-qO-', 'http://localhost:8025/api/v1/info']
+            interval: 10s
+            timeout: 3s
+            retries: 5
+
+    postgres_test:
+        image: postgis/postgis:16-3.4
+        profiles: ['test']
+        container_name: traccar_go_postgres_test
+        environment:
+            POSTGRES_DB: traccar_go_test
+            POSTGRES_USER: traccar
+            POSTGRES_PASSWORD: secret
+            TZ: UTC
+        ports:
+            - '5433:5432'
+        tmpfs:
+            - /var/lib/postgresql/data
+        volumes:
+            - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U traccar -d traccar_go_test']
+            interval: 3s
+            timeout: 3s
+            retries: 10
+
+volumes:
+    pgdata:
+    redisdata:
